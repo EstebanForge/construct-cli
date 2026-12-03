@@ -3,7 +3,7 @@ module github.com/EstebanForge/construct-cli
 go 1.26.0
 
 require (
-	github.com/charmbracelet/gum v0.17.0
+	github.com/charmbracelet/gum v0.17.1
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/rogpeppe/go-internal v1.16.0
 	github.com/superradcompany/microsandbox/sdk/go v0.8.3
@@ -12,6 +12,7 @@ require (
 )
 
 require (
+	github.com/alecthomas/assert/v2 v2.11.0 // indirect
 	github.com/alecthomas/chroma/v2 v2.14.0 // indirect
 	github.com/atotto/clipboard v0.1.4 // indirect
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
