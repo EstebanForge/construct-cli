@@ -81,6 +81,13 @@ Anything printed BEFORE or DURING agent execution must go to stderr (`ui.Info`, 
 
 The microsandbox SDK's FFI bridge is an untagged cgo file, so plain `GOOS`/`GOARCH` cross builds (cgo off) drop it and fail with "build constraints exclude all Go files" in `internal/ffi`. Release artifacts are built where a cgo toolchain exists (`.github/workflows/release.yml`): darwin on a macOS runner (clang `-arch` for amd64, native `lipo`), linux/amd64 native, linux/arm64 via `gcc-aarch64-linux-gnu`. Do not reintroduce a single-runner cross-compile matrix; `make cross-compile` remains local-dev only and cannot produce release artifacts for foreign platforms.
 
+## macOS Signing & Notarization (local release pipeline)
+
+- Release layout: zips only (`construct-cli-macos-universal.zip`, versioned per-arch darwin/linux zips, unversioned `construct-cli-linux-*.zip`, `checksums.txt`). `construct-cli-macos-universal.zip` is the Apple-notary-submitted artifact; shipped bytes are the submitted bytes (the notary ticket binds to the binary hash, bare executables cannot be stapled, Gatekeeper validates Developer ID downloads online).
+- Keys live in `~/Dev/Sign-Keys-Certs/construct/` (`developer-id-application.p12`, `p12-password`, `asc-api-key.json`), never in the repo. Signing identifier is `xyz.actitud.construct`, team `CHA7PJT9X2`; cert expires 2028-01-07.
+- Local flow: `make release-sign RELEASE_SIGN=1` (rcodesign per-arch: hardened runtime + `scripts/entitlements.plist` for the embedded msb dylib) then `make notarize-release RELEASE_NOTARIZE=1` (llvm-lipo merge, re-sign fat, zip, notary-submit, checksums). Darwin hosts still use the codesign branch inside `make release-sign`.
+- rcodesign traps: p12 must be exported with `openssl pkcs12 -export -legacy` (OpenSSL 3 default AES p12 fails to decrypt); `--p12-password-file` reads raw bytes, no trailing newline; rcodesign has no request retry, so every call sits in a retry loop (the host's IPv6 route to Akamai flaps; `/etc/gai.conf` on zenless prefers IPv4). Apple rejects bare Mach-O submissions and typically needs minutes-to-hours for a brand-new team's first notarizations.
+
 ## Image Publish (decoupled from releases)
 
 The image pipeline uses a two-tier architecture:

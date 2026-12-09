@@ -11,7 +11,7 @@ VERSION := $(shell grep 'Version.*=' internal/constants/constants.go | sed 's/.*
 VERSION_FILE := $(shell cat VERSION)
 BUILD_DIR := bin
 BINARY_PATH := $(BUILD_DIR)/$(BINARY_NAME)
-DIST_DIR := dist
+DIST_DIR ?= dist
 
 # Go parameters
 GOCMD := go
@@ -94,9 +94,7 @@ build-signed: build sign ## Build, sign, and install to ~/.local/bin (local debu
 release-sign: ## Sign macOS release binaries in dist/ (optional; set RELEASE_SIGN=1)
 	@if [ "$${RELEASE_SIGN:-0}" != "1" ]; then \
 		echo "ℹ️  RELEASE_SIGN!=1; skipping release signing"; \
-	elif [ "$$(uname)" != "Darwin" ]; then \
-		echo "ℹ️  Release signing requires a macOS runner; skipping"; \
-	else \
+	elif [ "$$(uname)" = "Darwin" ]; then \
 		for bin in "$(DIST_DIR)/$(BINARY_NAME)-darwin-amd64" "$(DIST_DIR)/$(BINARY_NAME)-darwin-arm64"; do \
 			if [ -f "$$bin" ]; then \
 				codesign -s "$(SIGN_IDENTITY)" -f "$$bin"; \
@@ -105,16 +103,15 @@ release-sign: ## Sign macOS release binaries in dist/ (optional; set RELEASE_SIG
 				echo "ℹ️  Missing $$bin (skip)"; \
 			fi; \
 		done; \
+	else \
+		DIST_DIR="$(DIST_DIR)" ./scripts/sign-release.sh; \
 	fi
 
 notarize-release: ## Notarize release artifacts (optional; set RELEASE_NOTARIZE=1)
 	@if [ "$${RELEASE_NOTARIZE:-0}" != "1" ]; then \
 		echo "ℹ️  RELEASE_NOTARIZE!=1; skipping notarization"; \
-	elif [ "$$(uname)" != "Darwin" ]; then \
-		echo "✗ Notarization requires macOS runner"; \
-		exit 1; \
 	elif [ -x "./scripts/notarize-release.sh" ]; then \
-		./scripts/notarize-release.sh; \
+		DIST_DIR="$(DIST_DIR)" VERSION="$${VERSION:-$(VERSION)}" ./scripts/notarize-release.sh; \
 	else \
 		echo "✗ scripts/notarize-release.sh not found/executable"; \
 		exit 1; \

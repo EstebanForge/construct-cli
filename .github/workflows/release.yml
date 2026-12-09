@@ -205,19 +205,19 @@ jobs:
         run: |
           cd dist
           chmod +x construct-darwin-arm64 construct-darwin-amd64 construct-linux-amd64 construct-linux-arm64
-          tar -czf "construct-darwin-arm64-${VERSION}.tar.gz" construct-darwin-arm64
-          tar -czf "construct-darwin-amd64-${VERSION}.tar.gz" construct-darwin-amd64
-          tar -czf "construct-linux-amd64-${VERSION}.tar.gz" construct-linux-amd64
-          tar -czf "construct-linux-arm64-${VERSION}.tar.gz" construct-linux-arm64
+          zip -q -X "construct-darwin-arm64-${VERSION}.zip" construct-darwin-arm64
+          zip -q -X "construct-darwin-amd64-${VERSION}.zip" construct-darwin-amd64
+          zip -q -X "construct-linux-amd64-${VERSION}.zip" construct-linux-amd64
+          zip -q -X "construct-linux-arm64-${VERSION}.zip" construct-linux-arm64
 
           mkdir -p linux-amd64 linux-arm64
           cp construct-linux-amd64 linux-amd64/construct
           cp construct-linux-arm64 linux-arm64/construct
-          tar -czf construct-cli-linux-amd64.tar.gz -C linux-amd64 construct
-          tar -czf construct-cli-linux-arm64.tar.gz -C linux-arm64 construct
+          zip -q -X -j construct-cli-linux-amd64.zip linux-amd64/construct
+          zip -q -X -j construct-cli-linux-arm64.zip linux-arm64/construct
           rm -rf linux-amd64 linux-arm64
 
-          tar -czf construct-cli-macos-universal.tar.gz construct
+          zip -q -X construct-cli-macos-universal.zip construct
           rm construct
       - name: Generate checksums
         env:
@@ -225,13 +225,13 @@ jobs:
         run: |
           cd dist
           sha256sum \
-            "construct-darwin-arm64-${VERSION}.tar.gz" \
-            "construct-darwin-amd64-${VERSION}.tar.gz" \
-            "construct-linux-amd64-${VERSION}.tar.gz" \
-            "construct-linux-arm64-${VERSION}.tar.gz" \
-            "construct-cli-macos-universal.tar.gz" \
-            "construct-cli-linux-amd64.tar.gz" \
-            "construct-cli-linux-arm64.tar.gz" \
+            "construct-darwin-arm64-${VERSION}.zip" \
+            "construct-darwin-amd64-${VERSION}.zip" \
+            "construct-linux-amd64-${VERSION}.zip" \
+            "construct-linux-arm64-${VERSION}.zip" \
+            "construct-cli-macos-universal.zip" \
+            "construct-cli-linux-amd64.zip" \
+            "construct-cli-linux-arm64.zip" \
             > checksums.txt
       - name: Verify release outputs
         env:
@@ -239,13 +239,13 @@ jobs:
         run: |
           set -e
           expected_files=(
-            "dist/construct-darwin-arm64-${VERSION}.tar.gz"
-            "dist/construct-darwin-amd64-${VERSION}.tar.gz"
-            "dist/construct-linux-amd64-${VERSION}.tar.gz"
-            "dist/construct-linux-arm64-${VERSION}.tar.gz"
-            "dist/construct-cli-macos-universal.tar.gz"
-            "dist/construct-cli-linux-amd64.tar.gz"
-            "dist/construct-cli-linux-arm64.tar.gz"
+            "dist/construct-darwin-arm64-${VERSION}.zip"
+            "dist/construct-darwin-amd64-${VERSION}.zip"
+            "dist/construct-linux-amd64-${VERSION}.zip"
+            "dist/construct-linux-arm64-${VERSION}.zip"
+            "dist/construct-cli-macos-universal.zip"
+            "dist/construct-cli-linux-amd64.zip"
+            "dist/construct-cli-linux-arm64.zip"
             "dist/checksums.txt"
           )
 
@@ -296,13 +296,13 @@ jobs:
           draft: false
           prerelease: ${{ needs.resolve.outputs.is_prerelease == 'true' }}
           files: |
-            dist/construct-darwin-arm64-${{ needs.resolve.outputs.version }}.tar.gz
-            dist/construct-darwin-amd64-${{ needs.resolve.outputs.version }}.tar.gz
-            dist/construct-linux-amd64-${{ needs.resolve.outputs.version }}.tar.gz
-            dist/construct-linux-arm64-${{ needs.resolve.outputs.version }}.tar.gz
-            dist/construct-cli-macos-universal.tar.gz
-            dist/construct-cli-linux-amd64.tar.gz
-            dist/construct-cli-linux-arm64.tar.gz
+            dist/construct-darwin-arm64-${{ needs.resolve.outputs.version }}.zip
+            dist/construct-darwin-amd64-${{ needs.resolve.outputs.version }}.zip
+            dist/construct-linux-amd64-${{ needs.resolve.outputs.version }}.zip
+            dist/construct-linux-arm64-${{ needs.resolve.outputs.version }}.zip
+            dist/construct-cli-macos-universal.zip
+            dist/construct-cli-linux-amd64.zip
+            dist/construct-cli-linux-arm64.zip
             dist/checksums.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
