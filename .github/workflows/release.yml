@@ -350,6 +350,7 @@ jobs:
               inputs: {
                 formula: 'construct-cli',
                 tag: '${{ needs.resolve.outputs.version }}',
-                repository: '${{ github.repository }}'
+                repository: '${{ github.repository }}',
+                ext: 'zip'
               }
             })
