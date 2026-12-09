@@ -7,7 +7,7 @@
 set -euo pipefail
 
 DIST_DIR="${DIST_DIR:-dist}"
-KEYS_DIR="${RELEASE_SIGN_KEYS:-${HOME}/Dev/Sign-Keys-Certs/construct}"
+KEYS_DIR="${RELEASE_SIGN_KEYS:-${HOME}/Dev/Sign-Keys-Certs/xyz-actitud}"
 IDENTIFIER="${RELEASE_BINARY_IDENTIFIER:-xyz.actitud.construct}"
 VERSION="${VERSION:-$(cat VERSION)}"
 P12="${KEYS_DIR}/developer-id-application.p12"
