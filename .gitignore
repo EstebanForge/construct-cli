@@ -12,6 +12,7 @@ construct-*
 *.dll
 *.so
 *.dylib
+internal/msbembed/assets/msb-darwin-aarch64
 
 # Test binary, built with `go test -c`
 *.test

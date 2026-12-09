@@ -1,4 +1,4 @@
-.PHONY: help build build-release sign build-signed release-sign notarize-release test test-ci test-unit \
+.PHONY: help build build-release sign build-signed release-sign notarize-release build-darwin-zig test test-ci test-unit \
 	test-unit-ci test-integration test-coverage bench clean clean-docker clean-all \
 	install install-local install-dev uninstall uninstall-local release cross-compile \
 	check ci lint lint-ci lint-fix fmt vet dev dev-check run run-dev version \
@@ -12,6 +12,11 @@ VERSION_FILE := $(shell cat VERSION)
 BUILD_DIR := bin
 BINARY_PATH := $(BUILD_DIR)/$(BINARY_NAME)
 DIST_DIR ?= dist
+
+# Local darwin cross-compile (see AGENTS.md "Release Builds"). The tbd shim dirs predate this Makefile: aarch64-shims ships with the macOS SDK setup, x86_64-shims is generated from the same converter with a target swap.
+SDKROOT_DARWIN ?= $(HOME)/.local/opt/macos-sdk/MacOSX.sdk
+DARWIN_SHIM_ARM64 ?= $(HOME)/.local/opt/macos-sdk/aarch64-shims
+DARWIN_SHIM_X86 ?= $(HOME)/.local/opt/macos-sdk/x86_64-shims
 
 # Go parameters
 GOCMD := go
@@ -82,6 +87,18 @@ sign: build ## Ad-hoc sign binary on macOS
 	else \
 		echo "ℹ️  Skipping sign (non-macOS)"; \
 	fi
+
+build-darwin-zig: ## Cross-build dist/construct-darwin-{arm64,amd64} via zig + macOS SDK (local release path)
+	@command -v zig >/dev/null 2>&1 || { echo "✗ zig not in PATH"; exit 1; }
+	@test -d "$(SDKROOT_DARWIN)" || { echo "✗ macOS SDK missing at $(SDKROOT_DARWIN)"; exit 1; }
+	@test -d "$(DARWIN_SHIM_ARM64)/frameworks" || { echo "✗ arm64 tbd shims missing at $(DARWIN_SHIM_ARM64) (see AGENTS.md Release Builds)"; exit 1; }
+	@test -d "$(DARWIN_SHIM_X86)/frameworks" || { echo "✗ x86_64 tbd shims missing at $(DARWIN_SHIM_X86) (see AGENTS.md Release Builds)"; exit 1; }
+	@mkdir -p "$(DIST_DIR)"
+	GOOS=darwin GOARCH=arm64 ./scripts/embed-msb-runtime.sh
+	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 CC="zig cc -target aarch64-macos" CGO_CFLAGS="-isysroot $(SDKROOT_DARWIN)" CGO_LDFLAGS="-F $(DARWIN_SHIM_ARM64)/frameworks -F $(SDKROOT_DARWIN)/System/Library/Frameworks -L $(DARWIN_SHIM_ARM64)/usr-lib" go build -tags msbembed -ldflags "-s -w" -o "$(DIST_DIR)/construct-darwin-arm64" ./cmd/construct
+	GOOS=darwin GOARCH=amd64 ./scripts/embed-msb-runtime.sh
+	CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 CC="zig cc -target x86_64-macos" CGO_CFLAGS="-isysroot $(SDKROOT_DARWIN)" CGO_LDFLAGS="-F $(DARWIN_SHIM_X86)/frameworks -F $(SDKROOT_DARWIN)/System/Library/Frameworks -L $(DARWIN_SHIM_X86)/usr-lib" go build -tags msbembed -ldflags "-s -w" -o "$(DIST_DIR)/construct-darwin-amd64" ./cmd/construct
+	@echo "✓ darwin cross-builds in $(DIST_DIR)"
 
 build-signed: build sign ## Build, sign, and install to ~/.local/bin (local debug)
 	@cp $(BINARY_PATH) ~/.local/bin/$(BINARY_NAME)
