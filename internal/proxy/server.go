@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/EstebanForge/construct-cli/internal/logs"
 )
 
 // Server is the host-side egress HTTP/CONNECT proxy.
@@ -546,6 +548,7 @@ func (s *Server) logf(action, dest, reason string) {
 	if s.logDir == "" {
 		return
 	}
+	logs.RotateIfLarge(filepath.Join(s.logDir, "proxy.log"), logs.MaxLogBytes)
 	f, err := os.OpenFile(filepath.Join(s.logDir, "proxy.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return

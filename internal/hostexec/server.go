@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/EstebanForge/construct-cli/internal/logs"
 	"github.com/EstebanForge/construct-cli/internal/ui"
 )
 
@@ -346,6 +347,7 @@ func generateToken() (string, error) {
 func logf(format string, args ...any) {
 	logDir := os.Getenv("HOME") + "/.config/construct-cli/logs"
 	_ = os.MkdirAll(logDir, 0o755) //nolint:errcheck
+	logs.RotateIfLarge(logDir+"/host_exec.log", logs.MaxLogBytes)
 	f, err := os.OpenFile(logDir+"/host_exec.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return

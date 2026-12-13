@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/EstebanForge/construct-cli/internal/logs"
 )
 
 // Server represents the clipboard server
@@ -155,6 +157,7 @@ func logf(format string, args ...any) {
 	_ = os.MkdirAll(logDir, 0755) //nolint:errcheck
 
 	logFile := logDir + "/clipboard_server.log"
+	logs.RotateIfLarge(logFile, logs.MaxLogBytes)
 	f, err := os.OpenFile(logFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return

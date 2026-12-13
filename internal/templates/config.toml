@@ -328,6 +328,14 @@ cleanup_interval_seconds = 86400
 # Delete logs older than this many days (default: 15)
 log_retention_days = 15
 
+# Reset npm/bun/npx download caches and npm logs inside the sandbox home whose
+# entries were last written more than this many days ago (default: 30, 0
+# disables). npm cache blobs and logs are pruned individually; bun and npx
+# package trees are removed whole so a package manager never sees a half-pruned
+# entry. Installed packages are never touched; pruned entries re-download on
+# demand.
+sandbox_cache_stale_days = 30
+
 # Secret Redaction Mode
 [security]
 # When enabled, prevents LLM agents from seeing raw secrets in mounted project files and environment variables.

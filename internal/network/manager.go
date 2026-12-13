@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/exec"
@@ -926,28 +927,39 @@ func ShowLog(args []string) {
 		}
 	}
 
-	file, err := os.Open(logPath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			ui.InfoLn("No proxy access logs found. Logs are recorded during active agent sessions.")
-			return
+	readLog := func(path string) ([]string, error) {
+		file, err := os.Open(path)
+		if err != nil {
+			return nil, err
 		}
+		defer file.Close() //nolint:errcheck
+		var ls []string
+		scanner := bufio.NewScanner(file)
+		for scanner.Scan() {
+			ls = append(ls, scanner.Text())
+		}
+		return ls, scanner.Err()
+	}
+
+	// RotateIfLarge keeps one .1 generation; read it first so history
+	// survives a rotation.
+	lines, err := readLog(logPath)
+	liveMissing := os.IsNotExist(err)
+	if err != nil && !liveMissing {
 		ui.GumError(fmt.Sprintf("Failed to open proxy log: %v", err))
 		return
 	}
-	defer file.Close() //nolint:errcheck
-
-	var lines []string
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		lines = append(lines, scanner.Text())
-	}
-	if err := scanner.Err(); err != nil {
-		ui.GumError(fmt.Sprintf("Error reading proxy log: %v", err))
+	older, err := readLog(logPath + ".1")
+	if err != nil && !os.IsNotExist(err) {
+		ui.GumError(fmt.Sprintf("Failed to open proxy log: %v", err))
 		return
 	}
-
+	lines = append(older, lines...)
 	if len(lines) == 0 {
+		if liveMissing {
+			ui.InfoLn("No proxy access logs found. Logs are recorded during active agent sessions.")
+			return
+		}
 		ui.InfoLn("Proxy log is empty.")
 		if !follow {
 			return
@@ -967,11 +979,43 @@ func ShowLog(args []string) {
 		return
 	}
 
+	// Follow the live log by byte offset. A shrinking file means rotation or
+	// truncation, so restart from zero. Partial trailing lines are held back
+	// until their newline lands.
+	offset := int64(0)
+	if st, statErr := os.Stat(logPath); statErr == nil {
+		offset = st.Size()
+	}
 	for {
 		time.Sleep(250 * time.Millisecond)
-		for scanner.Scan() {
-			printFormattedLogLine(scanner.Text())
+		st, err := os.Stat(logPath)
+		if err != nil {
+			continue
 		}
+		if st.Size() < offset {
+			offset = 0
+		}
+		if st.Size() == offset {
+			continue
+		}
+		file, err := os.Open(logPath)
+		if err != nil {
+			continue
+		}
+		if _, err := file.Seek(offset, io.SeekStart); err != nil {
+			_ = file.Close() //nolint:errcheck
+			continue
+		}
+		reader := bufio.NewReader(file)
+		for {
+			line, rerr := reader.ReadString('\n')
+			if rerr != nil {
+				break
+			}
+			printFormattedLogLine(strings.TrimRight(line, "\n"))
+			offset += int64(len(line))
+		}
+		_ = file.Close() //nolint:errcheck
 	}
 }
 

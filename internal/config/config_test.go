@@ -842,3 +842,13 @@ allow_home_workspace = false
 		t.Errorf("expected sandbox section preserved, got:\n%s", mcontent)
 	}
 }
+
+func TestDefaultConfigMaintenanceSandboxCacheStaleDays(t *testing.T) {
+	cfg := DefaultConfig()
+	if cfg.Maintenance.SandboxCacheStaleDays != 30 {
+		t.Errorf("Expected default sandbox_cache_stale_days to be 30, got %d", cfg.Maintenance.SandboxCacheStaleDays)
+	}
+	if !cfg.Maintenance.CleanupEnabled {
+		t.Error("Expected default cleanup_enabled to be true so the cache sweep runs")
+	}
+}

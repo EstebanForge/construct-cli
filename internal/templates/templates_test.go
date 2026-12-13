@@ -3,6 +3,8 @@ package templates
 import (
 	"strings"
 	"testing"
+
+	"github.com/pelletier/go-toml/v2"
 )
 
 // TestEmbeddedTemplates tests that embedded templates are not empty
@@ -467,5 +469,25 @@ func TestEntrypointUsernsRemapSkipsRecursiveChown(t *testing.T) {
 
 	if chownHomeIdx < guardIdx {
 		t.Fatalf("entrypoint regression: recursive chown must be gated by SKIP_RECURSIVE_CHOWN")
+	}
+}
+
+func TestConfigTemplateMaintenanceSandboxCacheStaleDays(t *testing.T) {
+	// Drift guard: the shipped template and DefaultConfig() must agree on the
+	// cache-sweep default, or "0 disables" silently changes meaning for users.
+	var parsed struct {
+		Maintenance struct {
+			CleanupEnabled        bool `toml:"cleanup_enabled"`
+			SandboxCacheStaleDays int  `toml:"sandbox_cache_stale_days"`
+		} `toml:"maintenance"`
+	}
+	if err := toml.Unmarshal([]byte(Config), &parsed); err != nil {
+		t.Fatalf("config template must parse: %v", err)
+	}
+	if !parsed.Maintenance.CleanupEnabled {
+		t.Error("config template should ship with cleanup_enabled = true")
+	}
+	if parsed.Maintenance.SandboxCacheStaleDays != 30 {
+		t.Errorf("config template sandbox_cache_stale_days = %d, want 30", parsed.Maintenance.SandboxCacheStaleDays)
 	}
 }

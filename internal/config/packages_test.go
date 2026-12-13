@@ -193,6 +193,12 @@ func TestGenerateInstallScriptWithAptPackages(t *testing.T) {
 	if strings.Contains(script, "sudo apt-get install -y htop") {
 		t.Error("APT section should not use hardcoded sudo")
 	}
+
+	// Verify superseded .debs are pruned so the persistent apt cache mount
+	// (host ~/.cache/construct-cli/apt) cannot grow without bound
+	if !strings.Contains(script, "apt-get autoclean") {
+		t.Error("APT section should run apt-get autoclean after installs")
+	}
 }
 
 func TestGenerateInstallScriptContinuesOnMiseFailures(t *testing.T) {

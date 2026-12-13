@@ -24,6 +24,7 @@ import (
 	"github.com/EstebanForge/construct-cli/internal/cerrors"
 	"github.com/EstebanForge/construct-cli/internal/config"
 	"github.com/EstebanForge/construct-cli/internal/constants"
+	"github.com/EstebanForge/construct-cli/internal/logs"
 	"github.com/EstebanForge/construct-cli/internal/msbembed"
 	"github.com/EstebanForge/construct-cli/internal/safefs"
 	"github.com/EstebanForge/construct-cli/internal/toolchains"
@@ -1850,15 +1851,8 @@ func msbLogBoot(cfg *config.Config, outcome string, start time.Time, reason stri
 	//nolint:errcheck // telemetry is best-effort; appends below degrade to no-ops
 	_ = os.MkdirAll(logDir, 0o700)
 
-	capLogSize := func(path string) {
-		if st, err := os.Stat(path); err == nil && st.Size() > 5*1024*1024 {
-			//nolint:errcheck // best-effort telemetry
-			_ = os.Rename(path, path+".1") // rotate: keep the last 5MB as <name>.1
-		}
-	}
-
 	bootLogPath := filepath.Join(logDir, "msb-boot.log")
-	capLogSize(bootLogPath)
+	logs.RotateIfLarge(bootLogPath, logs.MaxLogBytes)
 	if f, err := os.OpenFile(bootLogPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
 		//nolint:errcheck // telemetry is best-effort; the stderr copy already fired
 		fmt.Fprintf(f, "%s msb-boot: outcome=%s seconds=%d mounts=%d learned=%d cwd_mounted=%t reason=%q\n",
@@ -1883,7 +1877,7 @@ func msbLogBoot(cfg *config.Config, outcome string, start time.Time, reason stri
 		Reason:           reason,
 	}); err == nil {
 		telemetryPath := filepath.Join(logDir, "msb-telemetry.jsonl")
-		capLogSize(telemetryPath)
+		logs.RotateIfLarge(telemetryPath, logs.MaxLogBytes)
 		if f, ferr := os.OpenFile(telemetryPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); ferr == nil {
 			//nolint:errcheck // telemetry is best-effort; the stderr copy already fired
 			_, _ = f.Write(append(ev, '\n'))

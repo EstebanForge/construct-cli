@@ -148,11 +148,12 @@ func NormalizeNetworkMode(mode string) (string, error) {
 	}
 }
 
-// MaintenanceConfig holds log cleanup settings.
+// MaintenanceConfig holds log cleanup and cache maintenance settings.
 type MaintenanceConfig struct {
 	CleanupEnabled         bool `toml:"cleanup_enabled"`
 	CleanupIntervalSeconds int  `toml:"cleanup_interval_seconds"`
 	LogRetentionDays       int  `toml:"log_retention_days"`
+	SandboxCacheStaleDays  int  `toml:"sandbox_cache_stale_days"`
 }
 
 // AgentsConfig holds per-agent behavior flags.
@@ -291,6 +292,7 @@ func DefaultConfig() Config {
 			CleanupEnabled:         true,
 			CleanupIntervalSeconds: 86400,
 			LogRetentionDays:       15,
+			SandboxCacheStaleDays:  30,
 		},
 		Agents: AgentsConfig{
 			YoloAll:             false,

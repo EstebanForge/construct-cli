@@ -383,6 +383,10 @@ func (c *PackagesConfig) GenerateInstallScript() string {
 			b.WriteString(pkg + " ")
 		}
 		b.WriteString("\n")
+		// The apt cache dir is bind-mounted to the host; autoclean drops .deb
+		// versions apt can no longer download, bounding host-side growth.
+		// best-effort: a failed autoclean must not abort the install script
+		b.WriteString("    $SUDO apt-get autoclean -y || true\n")
 		b.WriteString("fi\n\n")
 	}
 
