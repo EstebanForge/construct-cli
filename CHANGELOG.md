@@ -2,6 +2,20 @@
 
 All notable changes to Construct CLI will be documented in this file.
 
+<!-- RELEASE:START 3.1.2 -->
+## [3.1.2] - 2026-12-13
+
+### Changed
+
+- **Bounded the hot append logs**: `proxy.log`, `host_exec.log`, and `clipboard_server.log` now rotate to `<name>.1` once they pass 5 MB (shared `logs.RotateIfLarge`, same cap the msb-boot telemetry already used), so a chatty agent session can no longer grow a log without limit. `construct sys network log` also reads the rotated `.1` generation so history survives rotation.
+- **Pruned stale apt downloads**: the generated install script runs `apt-get autoclean -y || true` after APT installs, so the persistent apt cache mount (`~/.cache/construct-cli/apt`) drops `.deb` versions apt can no longer download instead of keeping every version forever.
+
+### Added
+
+- **Stale sandbox cache sweep**: the daily maintenance pass now removes sandbox-home cache entries last written more than `sandbox_cache_stale_days` days ago (default 30, `0` disables). npm `_cacache` blobs and `_logs` are pruned per file; bun and npx package trees are removed whole so a package manager never sees a half-pruned entry. Installed packages (`.npm-global`, bun globals) are never touched; pruned entries re-download on demand.
+
+<!-- RELEASE:END 3.1.2 -->
+
 <!-- RELEASE:START 3.1.0 -->
 ## [3.1.0] - 2026-11-26
 
