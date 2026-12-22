@@ -2,6 +2,16 @@
 
 All notable changes to Construct CLI will be documented in this file.
 
+<!-- RELEASE:START 3.1.3 -->
+## [3.1.3] - 2026-12-22
+
+### Changed
+
+- **Embedded microsandbox runtime updated to 0.8.7**: Upgraded the Go SDK to `0.8.7`.
+- **Dependency refresh**: Updated `gum` to `0.17.1`, `golang.org/x/term` to `0.49.0`, and transitive modules (`chroma`, `bubbles`, `bubbletea`, `glamour`, `lipgloss`, `x/*`, `goldmark`, and others) to their latest stable versions. `x/editor` stays at `0.1.0` because `0.2.0` breaks `gum` compilation.
+
+<!-- RELEASE:END 3.1.3 -->
+
 <!-- RELEASE:START 3.1.2 -->
 ## [3.1.2] - 2026-12-13
 
