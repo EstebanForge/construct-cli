@@ -1,6 +1,7 @@
 package update
 
 import (
+	"archive/zip"
 	"errors"
 	"os"
 	"path/filepath"
@@ -264,6 +265,79 @@ func TestResolveInstallTarget(t *testing.T) {
 				t.Fatalf("resolveInstallTarget() override = %v, want %v", gotOverride, tt.wantOverride)
 			}
 		})
+	}
+}
+
+func TestExtractBinaryFromZip(t *testing.T) {
+	dir := t.TempDir()
+	archivePath := filepath.Join(dir, "construct-linux-amd64-9.9.9.zip")
+
+	zf, err := os.Create(archivePath)
+	if err != nil {
+		t.Fatalf("create zip: %v", err)
+	}
+	zw := zip.NewWriter(zf)
+	w, err := zw.Create("construct-linux-amd64")
+	if err != nil {
+		t.Fatalf("create zip entry: %v", err)
+	}
+	if _, err := w.Write([]byte("binary-bytes")); err != nil {
+		t.Fatalf("write zip entry: %v", err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatalf("close zip writer: %v", err)
+	}
+	if err := zf.Close(); err != nil {
+		t.Fatalf("close zip file: %v", err)
+	}
+
+	binPath, err := extractBinary(archivePath, "linux-amd64")
+	if err != nil {
+		t.Fatalf("extractBinary() unexpected error: %v", err)
+	}
+	defer func() {
+		if err := os.Remove(binPath); err != nil {
+			t.Fatalf("remove extracted binary: %v", err)
+		}
+	}()
+
+	data, err := os.ReadFile(binPath)
+	if err != nil {
+		t.Fatalf("read extracted binary: %v", err)
+	}
+	if string(data) != "binary-bytes" {
+		t.Fatalf("extracted binary content = %q, want %q", string(data), "binary-bytes")
+	}
+	info, err := os.Stat(binPath)
+	if err != nil {
+		t.Fatalf("stat extracted binary: %v", err)
+	}
+	if info.Mode().Perm()&0111 == 0 {
+		t.Fatalf("extracted binary is not executable: mode %v", info.Mode())
+	}
+}
+
+func TestExtractBinaryMissingEntry(t *testing.T) {
+	dir := t.TempDir()
+	archivePath := filepath.Join(dir, "empty.zip")
+
+	zf, err := os.Create(archivePath)
+	if err != nil {
+		t.Fatalf("create zip: %v", err)
+	}
+	zw := zip.NewWriter(zf)
+	if _, err := zw.Create("unrelated.txt"); err != nil {
+		t.Fatalf("create zip entry: %v", err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatalf("close zip writer: %v", err)
+	}
+	if err := zf.Close(); err != nil {
+		t.Fatalf("close zip file: %v", err)
+	}
+
+	if _, err := extractBinary(archivePath, "linux-amd64"); err == nil {
+		t.Fatal("extractBinary() expected error for archive without binary, got nil")
 	}
 }
 

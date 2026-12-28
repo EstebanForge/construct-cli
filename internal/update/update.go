@@ -2,8 +2,7 @@
 package update
 
 import (
-	"archive/tar"
-	"compress/gzip"
+	"archive/zip"
 	"errors"
 	"fmt"
 	"io"
@@ -277,7 +276,7 @@ func SelfUpdate(cfg ...*config.Config) error {
 	}
 
 	// Construct download URL directly (no API call needed)
-	assetName := fmt.Sprintf("construct-%s-%s.tar.gz", platform, latestVersion)
+	assetName := fmt.Sprintf("construct-%s-%s.zip", platform, latestVersion)
 	downloadURL := fmt.Sprintf("https://github.com/%s/releases/download/%s/%s",
 		constants.GithubRepo, latestVersion, assetName)
 
@@ -628,7 +627,7 @@ func downloadFile(url string) (string, error) {
 		return "", fmt.Errorf("download failed with status: %s", resp.Status)
 	}
 
-	tmpFile, err := os.CreateTemp("", "construct-update-*.tar.gz")
+	tmpFile, err := os.CreateTemp("", "construct-update-*.zip")
 	if err != nil {
 		return "", err
 	}
@@ -648,29 +647,17 @@ func downloadFile(url string) (string, error) {
 	return tmpFile.Name(), nil
 }
 
-// extractBinary extracts the construct binary from the tar.gz archive
+// extractBinary extracts the construct binary from the zip archive
 func extractBinary(archivePath, platform string) (string, error) {
-	f, err := os.Open(archivePath)
+	zr, err := zip.OpenReader(archivePath)
 	if err != nil {
 		return "", err
 	}
 	defer func() {
-		if err := f.Close(); err != nil {
+		if err := zr.Close(); err != nil {
 			ui.LogWarning("Failed to close archive file: %v", err)
 		}
 	}()
-
-	gzr, err := gzip.NewReader(f)
-	if err != nil {
-		return "", err
-	}
-	defer func() {
-		if err := gzr.Close(); err != nil {
-			ui.LogWarning("Failed to close gzip reader: %v", err)
-		}
-	}()
-
-	tr := tar.NewReader(gzr)
 
 	// Look for the binary in the archive
 	expectedNames := []string{
@@ -678,17 +665,9 @@ func extractBinary(archivePath, platform string) (string, error) {
 		"construct",
 	}
 
-	for {
-		header, err := tr.Next()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return "", err
-		}
-
+	for _, file := range zr.File {
 		// Check if this is the binary we're looking for
-		baseName := filepath.Base(header.Name)
+		baseName := filepath.Base(file.Name)
 		found := false
 		for _, name := range expectedNames {
 			if baseName == name {
@@ -701,13 +680,24 @@ func extractBinary(archivePath, platform string) (string, error) {
 			continue
 		}
 
-		// Extract to temp file
-		tmpFile, err := os.CreateTemp("", "construct-binary-*")
+		rc, err := file.Open()
 		if err != nil {
 			return "", err
 		}
 
-		if _, err := io.Copy(tmpFile, tr); err != nil {
+		// Extract to temp file
+		tmpFile, err := os.CreateTemp("", "construct-binary-*")
+		if err != nil {
+			if closeErr := rc.Close(); closeErr != nil {
+				ui.LogWarning("Failed to close archive entry: %v", closeErr)
+			}
+			return "", err
+		}
+
+		if _, err := io.Copy(tmpFile, rc); err != nil {
+			if closeErr := rc.Close(); closeErr != nil {
+				ui.LogWarning("Failed to close archive entry: %v", closeErr)
+			}
 			if closeErr := tmpFile.Close(); closeErr != nil {
 				ui.LogWarning("Failed to close temp file after copy error: %v", closeErr)
 			}
@@ -715,6 +705,9 @@ func extractBinary(archivePath, platform string) (string, error) {
 				ui.LogWarning("Failed to remove temp file after copy error: %v", removeErr)
 			}
 			return "", err
+		}
+		if err := rc.Close(); err != nil {
+			ui.LogWarning("Failed to close archive entry: %v", err)
 		}
 		if err := tmpFile.Close(); err != nil {
 			ui.LogWarning("Failed to close extracted binary file: %v", err)

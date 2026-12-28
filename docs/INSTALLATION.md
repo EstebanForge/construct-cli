@@ -216,24 +216,26 @@ mise upgrade github:EstebanForge/construct-cli
 mise uninstall github:EstebanForge/construct-cli
 ```
 
-mise resolves the GitHub release assets directly (per-platform tarballs, no tap or plugin needed). New releases appear once they age past mise's `minimum_release_age` supply-chain guard.
+mise resolves the GitHub release assets directly (per-platform zip archives, no tap or plugin needed). New releases appear once they age past mise's `minimum_release_age` supply-chain guard.
 
 ### Manual Binary Download
 
 **Direct download**
 
 ```bash
-# Download latest release for your platform
-wget https://github.com/EstebanForge/construct-cli/releases/latest/download/construct-linux-amd64
+# Resolve the latest tag and download the archive for your platform
+VERSION=$(curl -fsSL https://api.github.com/repos/EstebanForge/construct-cli/releases/latest | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
+curl -fsSLO "https://github.com/EstebanForge/construct-cli/releases/download/${VERSION}/construct-linux-amd64-${VERSION}.zip"
+unzip -o "construct-linux-amd64-${VERSION}.zip"
 chmod +x construct-linux-amd64
 sudo mv construct-linux-amd64 /usr/local/bin/construct
 ```
 
-**Available platforms:**
-- `construct-linux-amd64`
-- `construct-linux-arm64`
-- `construct-darwin-amd64` (macOS Intel)
-- `construct-darwin-arm64` (macOS Apple Silicon)
+**Available platforms** (asset name pattern `construct-<platform>-<version>.zip`, binary inside `construct-<platform>`):
+- `linux-amd64`
+- `linux-arm64`
+- `darwin-amd64` (macOS Intel)
+- `darwin-arm64` (macOS Apple Silicon)
 
 ## Post-Installation
 

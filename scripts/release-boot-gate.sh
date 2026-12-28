@@ -31,10 +31,10 @@ echo "boot gate: release $TAG"
 ASSET_TAG=${TAG#v}
 
 case "$(uname -s)-$(uname -m)" in
-	Linux-x86_64) ARCH_ASSET="construct-linux-amd64-${ASSET_TAG}.tar.gz" ;;
-	Linux-aarch64) ARCH_ASSET="construct-linux-arm64-${ASSET_TAG}.tar.gz" ;;
-	Darwin-arm64) ARCH_ASSET="construct-darwin-arm64-${ASSET_TAG}.tar.gz" ;;
-	Darwin-x86_64) ARCH_ASSET="construct-darwin-amd64-${ASSET_TAG}.tar.gz" ;;
+	Linux-x86_64) ARCH_ASSET="construct-linux-amd64-${ASSET_TAG}.zip" ;;
+	Linux-aarch64) ARCH_ASSET="construct-linux-arm64-${ASSET_TAG}.zip" ;;
+	Darwin-arm64) ARCH_ASSET="construct-darwin-arm64-${ASSET_TAG}.zip" ;;
+	Darwin-x86_64) ARCH_ASSET="construct-darwin-amd64-${ASSET_TAG}.zip" ;;
 	*) fail "unsupported platform: $(uname -s)-$(uname -m)" ;;
 esac
 
@@ -49,7 +49,7 @@ gh release download "$TAG" -p "$ARCH_ASSET" -p checksums.txt -D "$WORK" \
 ( cd "$WORK" && grep -F "$ARCH_ASSET" checksums.txt | "${SUM[@]}" ) \
 	|| fail "checksum mismatch for $ARCH_ASSET"
 
-tar -xzf "$WORK/$ARCH_ASSET" -C "$WORK"
+unzip -q "$WORK/$ARCH_ASSET" -d "$WORK"
 BIN=""
 for cand in "$WORK/construct" "$WORK/construct-linux-amd64" "$WORK/construct-linux-arm64" "$WORK/construct-darwin-arm64" "$WORK/construct-darwin-amd64"; do
 	[ -f "$cand" ] && BIN="$cand" && break
